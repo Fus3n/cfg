@@ -5,6 +5,9 @@ build/
 # MacOS Cache
 .DS_Store
 
+# clangd cache
+.cache
+
 .zed/
 
 compile_commands.json
