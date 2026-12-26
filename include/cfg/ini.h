@@ -1,7 +1,14 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Fusen
+/**
+ * @file ini.h
+ * @brief INI file parsing, manipulation, and serialization.
+ *
+ * Provides functionality for parsing INI documents, accessing and
+ * modifying entries, and serializing them back into INI format.
+ */
 #pragma once
 
-#include "string_view"
-#include <cstdint>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -10,7 +17,6 @@
 #include <expected>
 #include <cctype>
 #include <format>
-
 
 namespace cfg::ini {
 
