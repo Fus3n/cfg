@@ -42,7 +42,6 @@ namespace cfg::ini {
         enum class SetResult {
             Inserted,
             Updated,
-            SectionNotFound
         };
 
         /// @brief Retrieves an entry from the global scope.
@@ -90,13 +89,10 @@ namespace cfg::ini {
         ///
         /// @return SetResult::Inserted if a new entry was created,
         ///         SetResult::Updated if an existing entry was modified,
-        ///         or SetResult::SectionNotFound if the section doesn't exist.
         SetResult set_entry(const std::string& sect, std::string key, std::string value) {
-            auto s = sections.find(sect);
-            if (s == sections.end())
-                return SetResult::SectionNotFound;
+            auto [it, _] = sections.try_emplace(sect);
 
-            auto [it, inserted] = s->second.entries.insert_or_assign( 
+            auto [__, inserted] = it->second.entries.insert_or_assign( 
                 std::move(key),
                 std::move(value)
             );
@@ -211,8 +207,9 @@ namespace cfg::ini {
 
         Parser(std::string_view view): src(view) {}
 
-        bool has_err() { return has_errors; }
-        ParseError error() { return pe; }
+        bool has_err() const { return has_errors; }
+        ParseError error() const { return pe; }
+        std::string_view source() const { return src; }
         
         void parse() {
             advance();

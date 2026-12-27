@@ -31,7 +31,7 @@ level = 15
 subtitle =
 )ini";
 
-    // Parse the document. The returned expected contains either an IniFile
+    // Parse the document. The returned std::expected contains either an IniFile
     // or a ParseError.
     auto parsed = cfg::ini::parse(config);
     if (!parsed) {
@@ -118,16 +118,7 @@ subtitle =
     ini.set_entry("Window", "height", "1080");
     ini.set_entry("Window", "antialiasing", "4");
 
-    // set_entry() does not create a missing section. It reports
-    // SectionNotFound, so create the section before inserting into it.
-    const auto missing_audio = ini.set_entry("Audio", "volume", "0.8");
-    if (missing_audio == SetResult::SectionNotFound) {
-        std::println("Audio section does not exist yet. Creating it now.");
-    }
-
-    // Sections are publicly accessible. Create one before calling the
-    // section-specific set_entry() overload.
-    ini.sections.try_emplace("Audio");
+    // set_entry() automatically creates the section if it does not exist.
     ini.set_entry("Audio", "volume", "0.8");
     ini.set_entry("Audio", "muted", "false");
 
