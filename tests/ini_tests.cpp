@@ -126,6 +126,65 @@ TEST_CASE("Setting an existing entry") {
     CHECK(*name == "John");
 }
 
+TEST_CASE("Handle non-existing sections & keys") {
+    using SetResult = cfg::ini::IniFile::SetResult;
+
+    cfg::ini::IniFile ini{};
+
+    SUBCASE("section is created on first insert") {
+        const auto result = ini.set_entry("Audio", "volume", "0.8");
+
+        CHECK(result == SetResult::Inserted);
+        CHECK(ini.sections.contains("Audio"));
+
+        auto volume = ini.get_entry("Audio", "volume");
+        REQUIRE(volume);
+        CHECK(*volume == "0.8");
+    }
+
+    SUBCASE("existing key is updated, not duplicated") {
+        ini.set_entry("Audio", "volume", "0.8");
+        const auto result = ini.set_entry("Audio", "volume", "1.0");
+
+        CHECK(result == SetResult::Updated);
+        CHECK(ini.sections.at("Audio").entries.size() == 1);
+        CHECK(ini.sections.at("Audio").entries.at("volume") == "1.0");
+    }
+
+    SUBCASE("earlier keys survive when the section gains a new one") {
+        ini.set_entry("Audio", "volume", "0.8");
+        ini.set_entry("Audio", "muted", "false");
+
+        CHECK(ini.sections.at("Audio").entries.size() == 2);
+        CHECK(ini.sections.at("Audio").entries.at("volume") == "0.8");
+        CHECK(ini.sections.at("Audio").entries.at("muted") == "false");
+    }
+
+    SUBCASE("global entries follow the same inserted/updated rules") {
+        const auto inserted = ini.set_entry("theme", "dark");
+        CHECK(inserted == SetResult::Inserted);
+
+        const auto updated = ini.set_entry("theme", "light");
+        CHECK(updated == SetResult::Updated);
+
+        CHECK(ini.global_entries.size() == 1);
+        CHECK(ini.global_entries.at("theme") == "light");
+    }
+
+    SUBCASE("created section survives a serialize round trip") {
+        ini.set_entry("Audio", "volume", "0.8");
+
+        auto reparsed = cfg::ini::parse(ini.serialize());
+        REQUIRE(reparsed);
+        CHECK(reparsed->sections.contains("Audio"));
+
+        auto volume = reparsed->get_entry("Audio", "volume");
+        REQUIRE(volume);
+        CHECK(*volume == "0.8");
+    }
+}
+
+
 TEST_CASE("Serialize with section_gap") {
     std::string input =
         "app = demo\n"
