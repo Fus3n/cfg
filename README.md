@@ -1,4 +1,6 @@
-# cfg - Lightweight C++23 hand-written configuration file parsers.
+# cfg - Lightweight C++23 config parsers
+
+`cfg` is a collection of hand-written, header-only config parsers. The goal is to provide a modern C++23 API with zero external dependencies that is easy to drop into any project.
 
 All the parsers available
 | Format | Status |
