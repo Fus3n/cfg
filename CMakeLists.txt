@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(cfg LANGUAGES CXX)
+project(cfg VERSION 0.1.0 LANGUAGES CXX)
 add_library(cfg INTERFACE)
 add_library(cfg::cfg ALIAS cfg)
 

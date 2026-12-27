@@ -3,6 +3,7 @@
 /**
  * @file ini.h
  * @brief INI file parsing, manipulation, and serialization.
+ * @version 0.1.0
  *
  * Provides functionality for parsing INI documents, accessing and
  * modifying entries, and serializing them back into INI format.
@@ -127,7 +128,7 @@ namespace cfg::ini {
         /// @return A string containing the serialized INI document.
         ///
         /// @note Section and entry ordering is unspecified.
-        std::string serialize(const size_t section_gap = 1) {
+        std::string serialize(const size_t section_gap = 1) const {
             std::string output;
             
             for (const auto& [key, val] : global_entries) {
@@ -356,14 +357,14 @@ namespace cfg::ini {
 
     /// Parses an INI document.
     ///
-    /// @param source The INI document's contents.
+    /// @param src The INI document's contents.
     /// @return The parsed IniFile, or a ParseError if parsing fails.
-    inline std::expected<IniFile, ParseError> parse(const std::string& str) {
-        auto p = Parser(str);
+    inline std::expected<IniFile, ParseError> parse(std::string_view src) {
+        auto p = Parser(src);
         p.parse();
         if (p.has_err()) {
             return std::unexpected<ParseError>(p.error());
         }
-        return p.file;
+        return std::move(p.file);
     }
 }
