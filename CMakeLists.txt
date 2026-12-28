@@ -12,6 +12,10 @@ target_include_directories(cfg INTERFACE
 # The library's public headers require C++23
 target_compile_features(cfg INTERFACE cxx_std_23)
 
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
+    set(CMAKE_COLOR_DIAGNOSTICS ON)
+endif()
+
 # Tests
 option(BUILD_TESTING "Build tests" ${PROJECT_IS_TOP_LEVEL})
 include(CTest)

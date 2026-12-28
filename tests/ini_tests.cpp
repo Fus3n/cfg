@@ -37,7 +37,7 @@ TEST_CASE("Value whitespace handling") {
     auto val = parsed->get_entry("Test", "name");
 
     REQUIRE(val.has_value());
-    CHECK(*val == "Hello World    ");
+    CHECK(*val == "Hello World");
 }
 
 TEST_CASE("Empty value") {
@@ -64,6 +64,9 @@ integer = 344
 floating = 3.14
 enabled = true
 disabled = false
+
+text_bool = ON
+binary_bool = 0
 )";
 
     auto parsed = cfg::ini::parse(input);
@@ -83,6 +86,17 @@ disabled = false
     CHECK(*floating == doctest::Approx(3.14));
     CHECK(*enabled == true);
     CHECK(*disabled == false);
+
+    SUBCASE("Case-insensitive bool parsing") {
+         auto text_bool = parsed->get_entry<bool>("Test", "text_bool");
+         auto binary_bool = parsed->get_entry<bool>("Test", "binary_bool");
+
+        REQUIRE(text_bool.has_value());
+        REQUIRE(binary_bool.has_value());
+        
+        CHECK(*text_bool == true);
+        CHECK(*binary_bool == false);
+    }
 }
 
 TEST_CASE("Invalid section syntax") {

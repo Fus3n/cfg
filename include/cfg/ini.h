@@ -10,6 +10,8 @@
  */
 #pragma once
 
+#include <ranges>
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -55,8 +57,7 @@ namespace cfg::ini {
         std::expected<T, ValueError> get_entry(const std::string& key) const {
             auto s = global_entries.find(key);
             if (s == global_entries.end())
-                return std::unexpected<ValueError>{std::format("INI file: Unable to value of key '{}'", key)};
-
+                return std::unexpected<ValueError>{std::format("INI file: Unable to find value of key '{}'", key)};
             return to_value<T>(s->second, key);
         }
 
@@ -164,9 +165,20 @@ namespace cfg::ini {
             if constexpr (std::is_same_v<T, std::string>) {
                 return val;
             }
+            
             else if constexpr (std::is_same_v<T, bool>) {
-                if (val == "true" || val == "1" || val == "on") return true;
-                if (val == "false" || val == "0" || val == "off") return false;
+                const auto eq_ignore_case = [](std::string_view a, std::string_view b) {
+                    const auto lower = [](unsigned char c) {
+                        return c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
+                    };
+                    return std::ranges::equal(a, b, [lower](char ca, char cb) {
+                        return lower(static_cast<unsigned char>(ca)) ==
+                                lower(static_cast<unsigned char>(cb));
+                    });
+                };
+
+                if (eq_ignore_case(val, "true") || eq_ignore_case(val, "1") || eq_ignore_case(val, "on")) return true;
+                if (eq_ignore_case(val, "false") || eq_ignore_case(val, "0") || eq_ignore_case(val, "off")) return false;
                 
                 return std::unexpected<ValueError>{std::format("INI file: could not convert value of '{}' to bool", key)};
             } 
@@ -240,17 +252,19 @@ namespace cfg::ini {
 
     private:
         void advance() {
-            curr_idx++;
-            if (curr_idx < src.size()) {
-                curr_char = src[curr_idx];
-                if (curr_char == '\n') {
-                    line++;
-                    col = 0;
-                } else col++;
+            if (curr_idx >= src.size()) {
+                curr_char = '\0';
                 return;
             }
-
-            curr_char = '\0';
+        
+            curr_char = src[curr_idx];
+            if (curr_char == '\n') {
+                line++;
+                col = 0;
+            } else {
+                col++;
+            }
+            curr_idx++;
         }
         
         void set_error(size_t line, size_t col, std::string msg) {
@@ -316,10 +330,15 @@ namespace cfg::ini {
             start_line = line;
             start_col = col;
 
+            size_t valid_len = 0;
             while (curr_char != '\n' && curr_char != '\r' && curr_char != '\0') {
                 value += curr_char;
+                if (!std::isspace(static_cast<unsigned char>(curr_char))) {
+                    valid_len = value.size();
+                }
                 advance();
             }
+            value.resize(valid_len);
 
             auto& entries = !curr_section
                 ? file.global_entries
@@ -340,11 +359,11 @@ namespace cfg::ini {
         }
 
         size_t col = 0;
-        size_t line = 0;
+        size_t line = 1;
 
         std::string_view src;
         char curr_char = '\0';
-        size_t curr_idx = -1;
+        size_t curr_idx = 0;
         bool has_errors = false;
 
         Section* curr_section = nullptr;
